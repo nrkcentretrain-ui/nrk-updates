@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const source=fs.readFileSync(new URL('../web/app.js',import.meta.url),'utf8');
+const start=source.indexOf('function updateData(){'),end=source.indexOf('\nfunction updateStorageNotice',start);
+const code=source.slice(start,end),checks=[];
+const gate=()=>{let resolve;return {promise:new Promise(done=>resolve=done),resolve:()=>resolve()};};
+function harness(){
+ const events=[],a={pending:[]},session={token:'A',user:{id:'A'}};
+ const box={S:{session},page:'home',user:()=>box.S.session?.user,account:()=>a,alive:()=>true,updateApplying:false,render:()=>{},persist:async()=>events.push('save'),syncQueue:async()=>events.push('queue'),materials:{syncProgress:async()=>events.push('materials')},refresh:async()=>events.push('workspace'),pendingReviewsPage:()=>false,reviewQueueFlight:null,navigate:async name=>events.push(name),loadAnalytics:async()=>events.push('analytics'),accountSync:{sync:async()=>events.push('account')},publicTableSync:{tick:async()=>events.push('public')}};
+ vm.createContext(box);vm.runInContext(code,box);return {box,events};
+}
+async function check(name,run){await run();checks.push(name);console.log('PASS '+name);}
+await check('The unified action saves before sending and runs each operation once',async()=>{const {box,events}=harness();await box.updateData();assert.deepEqual(events,['save','queue','workspace','account','public']);assert.equal(box.updateData.flight,null);assert.equal(box.refresh.manualToken,undefined);});
+await check('Repeated clicks share one promise and one complete update cycle',async()=>{const {box,events}=harness(),waiting=gate();box.persist=async()=>{events.push('save');await waiting.promise;};const a=box.updateData(),b=box.updateData(),c=box.updateData();assert.equal(a,b);assert.equal(b,c);waiting.resolve();await Promise.all([a,b,c]);assert.equal(events.filter(e=>e==='workspace').length,1);assert.equal(events.filter(e=>e==='account').length,1);});
+await check('A local storage error prevents all network operations and allows retry',async()=>{const {box,events}=harness();box.persist=async()=>{throw Error('Disk unavailable');};await assert.rejects(box.updateData(),/Disk unavailable/);assert.deepEqual(events,[]);assert.equal(box.updateData.flight,null);box.persist=async()=>events.push('save');await box.updateData();assert.equal(events.at(-1),'public');});
+await check('Switching accounts during saving cannot send as the next account',async()=>{const {box,events}=harness(),waiting=gate();box.persist=async()=>{events.push('save');await waiting.promise;};const work=box.updateData();await Promise.resolve();box.S.session={token:'B',user:{id:'B'}};waiting.resolve();await work;assert.deepEqual(events,['save']);});
+await check('An existing result delivery is awaited before retrying the remaining queue',async()=>{const {box,events}=harness(),waiting=gate();box.syncQueue.completion={token:'A',promise:waiting.promise};const work=box.updateData();await Promise.resolve();await Promise.resolve();assert.deepEqual(events,['save']);waiting.resolve();await work;assert.equal(events.filter(e=>e==='queue').length,1);});
+await check('Account synchronization waits for queued workspace refreshes to finish',async()=>{const {box,events}=harness(),waiting=gate();box.refresh=async()=>{events.push('workspace');box.refresh.completion={token:'A',promise:waiting.promise};};const work=box.updateData();for(let i=0;i<10;i++)await Promise.resolve();assert.ok(events.includes('workspace'));assert.ok(!events.includes('account'));waiting.resolve();await work;assert.equal(events.filter(e=>e==='account').length,1);});
+await check('Pending reviews join the in-flight list without requesting it again',async()=>{const {box,events}=harness(),waiting=gate();box.pendingReviewsPage=()=>true;box.reviewQueueFlight={token:'A',promise:waiting.promise};const work=box.updateData();for(let i=0;i<10;i++)await Promise.resolve();assert.ok(!events.includes('account'));waiting.resolve();await work;assert.equal(events.filter(e=>e==='workspace').length,1);});
+await check('Analytics and the question bank refresh their own data once',async()=>{for(const name of ['analytics','bank']){const {box,events}=harness();box.page=name;await box.updateData();assert.equal(events.filter(e=>e===name).length,1);assert.equal(events.filter(e=>e==='account').length,1);}});
+fs.writeFileSync(new URL('../verification/data-update.json',import.meta.url),JSON.stringify({status:'passed',passed:checks.length,checks,productionRequests:0},null,2));

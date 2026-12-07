@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "nrk",
+  "name": "НРК Комісія",
+  "ownerEmail": null,
+  "developerName": "Розробник",
+  "developerLogin": "WindRoy",
+  "repository": "nrkcentretrain-ui/nrk-updates",
+  "storageDirectory": "NRKKomisiiaPC",
+  "executableName": "NRK-Komisiia-PC.exe",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "signing": {
+    "certificateSha256": null
+  },
+  "cloud": {
+    "scriptId": null,
+    "deploymentId": null,
+    "webAppUrl": null,
+    "spreadsheetId": null
+  },
+  "upstream": {
+    "repository": "https://github.com/windroye590-create/fpv-updates",
+    "commit": "ea9f118d6dfa72c38689fa23029ac5c9aa315484",
+    "version": "1.0.10"
+  }
+}
