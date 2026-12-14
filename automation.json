@@ -2,7 +2,7 @@
   "scriptId": "NRK_SCRIPT_NOT_CONNECTED",
   "deploymentId": "NRK_DEPLOYMENT_NOT_CONNECTED",
   "webAppUrl": "https://script.google.com/macros/s/NRK_DEPLOYMENT_NOT_CONNECTED/exec",
-  "spreadsheetId": "NRK_DATABASE_NOT_CONNECTED",
+  "spreadsheetId": "15P8zol7ec_g_dQhIZ3oFywnpvTbYfkZ4h92uaYazVug",
   "apiVersion": 26,
   "requiredCapabilities": [
     "singleAttempt",

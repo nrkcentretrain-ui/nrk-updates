@@ -11,13 +11,13 @@
   "version": "1.0.0",
   "versionCode": 1,
   "signing": {
-    "certificateSha256": null
+    "certificateSha256": "654e251222f9167cdee86010a647e59cf1f5bb3b4c675a70390dc99b7376e866"
   },
   "cloud": {
     "scriptId": null,
     "deploymentId": null,
     "webAppUrl": null,
-    "spreadsheetId": null
+    "spreadsheetId": "15P8zol7ec_g_dQhIZ3oFywnpvTbYfkZ4h92uaYazVug"
   },
   "upstream": {
     "repository": "https://github.com/windroye590-create/fpv-updates",
