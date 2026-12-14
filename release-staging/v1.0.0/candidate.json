@@ -1,0 +1,9 @@
+{
+  "version": "1.0.0",
+  "code": 1,
+  "sourceZipSHA256": "bb88b0467b3a8053ac5943e9b487d87f4215b02cf642039e42ccac62a65cf688",
+  "exeSHA256": "0a2fa4f3e8d09d068204fd933cd1cc7fac739b3e894c83089b7201e56a2b3d9f",
+  "serverWillChange": false,
+  "targetServerBuild": "pc-api26-12790f2f5e2f845b",
+  "initialCommit": "d72edfb54d176199f1530c75898640b0f3bc8a75"
+}
