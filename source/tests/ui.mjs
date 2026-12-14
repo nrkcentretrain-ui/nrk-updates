@@ -63,7 +63,7 @@ try{
   await page.locator('button[data-role=instructor]').click();await click('auth-mode');
  });
  await mark('Instructor signs in with existing account via real challenge proof',()=>login('instructor','WindRoy','instructor-password'));
- await mark('NRK branding uses the supplied icon and the Developer account label',async()=>{assert.equal(await page.title(),'НРК Комісія | ПК');assert.match(await page.locator('.sidebar .brand').innerText(),/NRK/);assert.equal(await page.locator('.sidebar-footer .user strong').innerText(),'Розробник');assert.equal(await page.locator('.sidebar-footer .user small').count(),0);await page.screenshot({path:new URL('../verification/nrk-home.png',import.meta.url).pathname,fullPage:true});});
+ await mark('NRK branding uses the supplied icon and the Developer account label',async()=>{assert.equal(await page.title(),'НРК Комісія | ПК');assert.match(await page.locator('.sidebar .brand').innerText(),/НРК\s+Комісія/u);assert.equal(await page.locator('.sidebar-footer .user strong').innerText(),'Розробник');assert.equal(await page.locator('.sidebar-footer .user small').count(),0);await page.screenshot({path:new URL('../verification/nrk-home.png',import.meta.url).pathname,fullPage:true});});
  await mark('Update status stays in the app and does not navigate to a download page',async()=>{
   await page.locator('.nav button[data-page=more]').click();const before=page.url();await click('check-update');await page.locator('#update-message').filter({hasText:'Установлено актуальну версію'}).waitFor();assert.equal(page.url(),before);assert.equal(rpcCalls.some(p=>p.path==='/api/app-info'),false);await page.locator('.nav button[data-page=home]').click();
  });
