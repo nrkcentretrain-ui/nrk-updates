@@ -17,7 +17,7 @@ export function createHostWindow({local,beacon,key,windowId,alive,updating}){
   }
  };
 }
-export const CLOUD_URL='https://script.google.com/macros/s/NRK_DEPLOYMENT_NOT_CONNECTED/exec';
+export const CLOUD_URL='https://script.google.com/macros/s/AKfycbw_YsaxY8hFVN-j8x2Pbaugz0O9XiC4nzUqxpUcKweelLXrgIx3gMVDLxT1KM01ASadWA/exec';
 export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const id=v=>String(v??'');
 export const LIST_PAGE_SIZE=50;

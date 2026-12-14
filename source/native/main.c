@@ -79,7 +79,7 @@ static BYTE*commission_request(char*body,DWORD length,DWORD*replyLength,DWORD*re
 #endif
  HINTERNET session=WinHttpOpen(L"NRK-Komisiia-PC/1.0.15 (gzip)",4,0,0,0),conn=0,req=0;char*buf=0;DWORD used=0,status=0,statussize=4;BOOL ok=0;
  if(session){WinHttpSetTimeouts(session,10000,10000,15000,45000);conn=WinHttpConnect(session,L"script.google.com",443,0);}
- if(conn)req=WinHttpOpenRequest(conn,L"POST",L"/macros/s/NRK_DEPLOYMENT_NOT_CONNECTED/exec",0,0,0,0x00800000);
+ if(conn)req=WinHttpOpenRequest(conn,L"POST",L"/macros/s/AKfycbw_YsaxY8hFVN-j8x2Pbaugz0O9XiC4nzUqxpUcKweelLXrgIx3gMVDLxT1KM01ASadWA/exec",0,0,0,0x00800000);
  // WinHTTP advertises and decodes gzip only when this option works.
  // Older Windows keeps the original plain response path. MAX_BODY below
  // bounds decoded bytes, including a small compressed reply that expands.
