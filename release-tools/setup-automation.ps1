@@ -192,15 +192,22 @@ function Select-GoogleCredential($Stored) {
     return @{ type='authorized_user'; client_id=$selected.Value.client_id; client_secret=$selected.Value.client_secret; refresh_token=$selected.Value.refresh_token } | ConvertTo-Json -Compress
 }
 
+function Protect-NRKSigningFolder([string]$Folder) {
+    $directory = New-Item -ItemType Directory -Path $Folder -Force
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent().User
+    $acl = [Security.AccessControl.DirectorySecurity]::new()
+    # Persist only the DACL. Reading and writing the audit ACL requires SeSecurityPrivilege.
+    $acl.SetSecurityDescriptorSddlForm("D:P(A;OICI;FA;;$($identity.Value))", [Security.AccessControl.AccessControlSections]::Access)
+    if ($PSVersionTable.PSEdition -eq 'Desktop') {
+        $directory.SetAccessControl($acl)
+    } else {
+        [IO.FileSystemAclExtensions]::SetAccessControl($directory,$acl)
+    }
+}
+
 function Read-NRKSigning([string]$Folder, [Security.SecureString]$NewPassword = $null) {
     Add-Type -AssemblyName System.Security
-    [void](New-Item -ItemType Directory -Path $Folder -Force)
-    $acl = Get-Acl -LiteralPath $Folder
-    $acl.SetAccessRuleProtection($true,$false)
-    $identity = [Security.Principal.WindowsIdentity]::GetCurrent().User
-    $rule = [Security.AccessControl.FileSystemAccessRule]::new($identity,'FullControl','ContainerInherit,ObjectInherit','None','Allow')
-    $acl.AddAccessRule($rule)
-    Set-Acl -LiteralPath $Folder -AclObject $acl
+    Protect-NRKSigningFolder $Folder
     $keyPath = Join-Path $Folder 'nrk-release.p12'
     $passwordPath = Join-Path $Folder 'signing-password.dpapi'
     $password = $null
@@ -272,9 +279,12 @@ function Publish-NRKSource([string]$Bundle) {
             & git -C $staging fetch --quiet --no-tags $origin refs/heads/main
             Assert-NativeSuccess 'Checking the existing main branch'
             & git -C $staging merge-base --is-ancestor main FETCH_HEAD
+            if ($LASTEXITCODE -eq 0) {
+                Write-Host 'The NRK source is already on GitHub.'
+                return
+            }
+            & git -C $staging merge-base --is-ancestor FETCH_HEAD main
             if ($LASTEXITCODE -ne 0) { throw 'The existing main branch has different source. Review it before publishing.' }
-            Write-Host 'The NRK source is already on GitHub.'
-            return
         }
         & git -C $staging -c 'credential.helper=' -c 'credential.https://github.com.helper=!gh auth git-credential' push $origin 'refs/heads/main:refs/heads/main'
         Assert-NativeSuccess 'Publishing NRK source and GitHub Actions workflows'
@@ -292,6 +302,11 @@ if ($CheckOnly) {
     $scratch = Join-Path ([IO.Path]::GetTempPath()) ('nrk-key-test-' + [Guid]::NewGuid().ToString('N'))
     try {
         $a = Read-NRKSigning $scratch (ConvertTo-SecureString 'test-only-nrk-key-password' -AsPlainText -Force)
+        $folderAcl = Get-Acl -LiteralPath $scratch
+        $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
+        $rules = @($folderAcl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier]))
+        $inheritance = [Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [Security.AccessControl.InheritanceFlags]::ObjectInherit
+        if (-not $folderAcl.AreAccessRulesProtected -or $rules.Count -ne 1 -or $rules[0].IdentityReference.Value -ne $sid.Value -or $rules[0].FileSystemRights -ne 'FullControl' -or $rules[0].AccessControlType -ne 'Allow' -or $rules[0].InheritanceFlags -ne $inheritance) { throw 'The signing folder must grant inheritable access only to the current user.' }
         $b = Read-NRKSigning $scratch
         if ($a.Key -ne $b.Key -or $a.Fingerprint -ne $b.Fingerprint -or $a.Fingerprint.Length -ne 64) { throw 'NRK key retry changed its identity.' }
         Remove-Item -LiteralPath (Join-Path $scratch 'signing-password.dpapi')
