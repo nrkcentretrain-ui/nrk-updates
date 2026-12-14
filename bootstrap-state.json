@@ -1,9 +1,9 @@
 {
   "commission": "nrk",
-  "phase": "awaiting_owner_authorization",
+  "phase": "source_pending",
   "scriptUrl": "https://script.google.com/home/projects/1wKoTBdbttZji29Ib2l0Razi3dx3pPwhuVFAdWoxlV56OGIcd8Z9T86hP/edit",
-  "previousSourceSha256": null,
-  "sourceSha256": "b3b8693cd650337a5ab6c087dac1f98ae56939e39b2700ff7011fbcf2e3e92ee",
+  "previousSourceSha256": "b3b8693cd650337a5ab6c087dac1f98ae56939e39b2700ff7011fbcf2e3e92ee",
+  "sourceSha256": "d14fc2d5dc4950645b27296e2ecf397f7a24d68f782e35785c0614d6143a2c93",
   "serverBuild": "pc-api26-f4631af310e49075",
   "deploymentVersion": 1
 }
