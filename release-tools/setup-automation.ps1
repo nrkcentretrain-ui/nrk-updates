@@ -196,18 +196,29 @@ function Protect-NRKSigningFolder([string]$Folder) {
     $directory = New-Item -ItemType Directory -Path $Folder -Force
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent().User
     $acl = [Security.AccessControl.DirectorySecurity]::new()
-    # Persist only the DACL. Reading and writing the audit ACL requires SeSecurityPrivilege.
-    $acl.SetSecurityDescriptorSddlForm("D:P(A;OICI;FA;;$($identity.Value))", [Security.AccessControl.AccessControlSections]::Access)
+    $inheritance = [Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [Security.AccessControl.InheritanceFlags]::ObjectInherit
+    $rule = [Security.AccessControl.FileSystemAccessRule]::new($identity,'FullControl',$inheritance,'None','Allow')
+    # Start with a new access ACL so saving it leaves the existing owner and audit settings intact.
+    $acl.SetAccessRuleProtection($true,$false)
+    $acl.AddAccessRule($rule)
+    $access = [Security.AccessControl.AccessControlSections]::Access
     if ($PSVersionTable.PSEdition -eq 'Desktop') {
         $directory.SetAccessControl($acl)
+        $saved = $directory.GetAccessControl($access)
     } else {
         [IO.FileSystemAclExtensions]::SetAccessControl($directory,$acl)
+        $saved = [IO.FileSystemAclExtensions]::GetAccessControl($directory,$access)
+    }
+    $rules = @($saved.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier]))
+    if (-not $saved.AreAccessRulesProtected -or $rules.Count -ne 1 -or
+        $rules[0].IdentityReference.Value -ne $identity.Value -or $rules[0].FileSystemRights -ne 'FullControl' -or
+        $rules[0].AccessControlType -ne 'Allow' -or $rules[0].InheritanceFlags -ne $inheritance) {
+        throw 'The signing folder must grant inheritable access only to the current user.'
     }
 }
 
 function Read-NRKSigning([string]$Folder, [Security.SecureString]$NewPassword = $null) {
     Add-Type -AssemblyName System.Security
-    Protect-NRKSigningFolder $Folder
     $keyPath = Join-Path $Folder 'nrk-release.p12'
     $passwordPath = Join-Path $Folder 'signing-password.dpapi'
     $password = $null
@@ -301,12 +312,9 @@ if ($CheckOnly) {
     if ($selected.Contains('must-not-be-uploaded') -or -not $selected.Contains('refresh_token')) { throw 'NRK credential isolation failed.' }
     $scratch = Join-Path ([IO.Path]::GetTempPath()) ('nrk-key-test-' + [Guid]::NewGuid().ToString('N'))
     try {
+        Protect-NRKSigningFolder $scratch
         $a = Read-NRKSigning $scratch (ConvertTo-SecureString 'test-only-nrk-key-password' -AsPlainText -Force)
-        $folderAcl = Get-Acl -LiteralPath $scratch
-        $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
-        $rules = @($folderAcl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier]))
-        $inheritance = [Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [Security.AccessControl.InheritanceFlags]::ObjectInherit
-        if (-not $folderAcl.AreAccessRulesProtected -or $rules.Count -ne 1 -or $rules[0].IdentityReference.Value -ne $sid.Value -or $rules[0].FileSystemRights -ne 'FullControl' -or $rules[0].AccessControlType -ne 'Allow' -or $rules[0].InheritanceFlags -ne $inheritance) { throw 'The signing folder must grant inheritable access only to the current user.' }
+        Protect-NRKSigningFolder $scratch
         $b = Read-NRKSigning $scratch
         if ($a.Key -ne $b.Key -or $a.Fingerprint -ne $b.Fingerprint -or $a.Fingerprint.Length -ne 64) { throw 'NRK key retry changed its identity.' }
         Remove-Item -LiteralPath (Join-Path $scratch 'signing-password.dpapi')
@@ -323,6 +331,10 @@ if ($CheckOnly) {
 }
 
 Write-Host 'NRK Commission owner setup.'
+$toolsRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'NRKReleaseTools'
+$signingFolder = Join-Path $toolsRoot 'signing'
+Protect-NRKSigningFolder $signingFolder
+Write-Host 'Windows signing folder permissions verified.'
 Ensure-Tool 'gh'
 if (-not (Test-NRKRepositoryAccess)) {
     Write-Host 'Sign in to GitHub as nrkcentretrain-ui, the owner of nrk-updates.'
@@ -338,8 +350,6 @@ Ensure-Tool 'node'
 $expectedOwner = (Read-Host 'Enter the Google email address designated as the NRK owner').Trim()
 if ($expectedOwner -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') { throw 'Enter a valid Google email address.' }
 Write-Host "Sign in to Google as $expectedOwner."
-$toolsRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'NRKReleaseTools'
-$signingFolder = Join-Path $toolsRoot 'signing'
 if ($config.signing.certificateSha256 -and -not (Test-Path -LiteralPath (Join-Path $signingFolder 'nrk-release.p12'))) { throw 'NRK already has a signing certificate. Restore its original private backup before continuing.' }
 $signing = Read-NRKSigning $signingFolder
 if ($config.signing.certificateSha256 -and $config.signing.certificateSha256 -ne $signing.Fingerprint) { throw 'The local key does not match the existing NRK release certificate.' }
