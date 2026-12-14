@@ -1,6 +1,6 @@
 {
   "commission": "nrk",
-  "phase": "source_pending",
+  "phase": "source_created",
   "scriptUrl": "https://script.google.com/home/projects/1wKoTBdbttZji29Ib2l0Razi3dx3pPwhuVFAdWoxlV56OGIcd8Z9T86hP/edit",
   "previousSourceSha256": null,
   "sourceSha256": "b3b8693cd650337a5ab6c087dac1f98ae56939e39b2700ff7011fbcf2e3e92ee"
