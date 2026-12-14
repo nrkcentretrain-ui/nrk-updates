@@ -7,10 +7,10 @@
  * версію того самого веб-додатка. Повторне налаштування не потрібне.
  */
 
-const SPREADSHEET_ID = 'NRK_DATABASE_NOT_CONNECTED';
+const SPREADSHEET_ID = '15P8zol7ec_g_dQhIZ3oFywnpvTbYfkZ4h92uaYazVug';
 // Only the owner receives the random first-registration code. Its hash may be public.
-const OWNER_SETUP_INVITE_HASH = '';
-const OWNER_SETUP_INVITE_UNTIL = 0;
+const OWNER_SETUP_INVITE_HASH = '2dfc8ee999355cd7338f850ea9ff0edbd16d352b1f8ca823192043f2f8808f02';
+const OWNER_SETUP_INVITE_UNTIL = 1797362159705;
 const OWNER_SETUP_LOGIN = 'WindRoy';
 const API_VERSION = 26;
 const PUBLIC_SYNC_COLUMN = 27;
@@ -145,7 +145,7 @@ function doGet() {
     ok: true,
     service: 'НРК Комісія',
     version: API_VERSION,
-    serverBuild: 'pc-1.0.0-nrk-local',
+    serverBuild: 'pc-api26-f4631af310e49075',
     resultDeletion: true,
     deletedAttemptRetakes: true,
     individualRetakes: true,
